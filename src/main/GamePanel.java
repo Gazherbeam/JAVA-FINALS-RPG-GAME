@@ -68,6 +68,7 @@ public class GamePanel extends JPanel implements Runnable {
     public final SpellManager spells = new SpellManager(this);
     public final EquipmentManager equipment = new EquipmentManager(this);
     public final EquipmentMenu equipmentMenu = new EquipmentMenu(this);
+    public final SpellMenu spellMenu = new SpellMenu(this);
     public KeyHandler keyH = new KeyHandler();
     public player Player = new player(this, keyH);
     public EnemyManager enemyM = new EnemyManager(this);
@@ -167,6 +168,7 @@ public class GamePanel extends JPanel implements Runnable {
             enemyM.draw(g2);
             drawTestSign(g2);
             Player.draw(g2);
+            spells.drawEffects(g2);
         }
 
         if (gameState == playState) {
@@ -433,6 +435,13 @@ public class GamePanel extends JPanel implements Runnable {
             // The Equipment screen handles its own keys; it tells us when to close.
             if (ui.menuCategory == 2) {
                 if (equipmentMenu.handleInput(up, down, confirm, back || keyCode == KeyEvent.VK_I)) {
+                    ui.categoryDetails = false;
+                }
+                return;
+            }
+            // The Spells screen also handles its own keys.
+            if (ui.menuCategory == 1) {
+                if (spellMenu.handleInput(up, down, left, right, confirm, back || keyCode == KeyEvent.VK_I)) {
                     ui.categoryDetails = false;
                 }
                 return;

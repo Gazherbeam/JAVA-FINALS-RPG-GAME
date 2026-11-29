@@ -30,7 +30,7 @@ public class UI {
     public int menuCategory = 0;      // Inventory is selected when the menu opens
     public boolean inventoryDetails = false;
     public boolean categoryDetails = false;
-    private final String[] menuCategories = {"Inventory", "Spells", "Equipment", "Status", "System"};
+    private final String[] menuCategories = {"Inventory", "Spells", "Equipment", "Journal", "System"};
     public String invMessage = "";    // short feedback line ("Used Potion.")
     private final Map<String, BufferedImage> iconCache = new HashMap<>();
 
@@ -246,7 +246,7 @@ public class UI {
 
                 // Cooldown sweep: a dark shade that shrinks from the top as the spell recharges.
                 if (cooldown > 0) {
-                    int maxCd = spell.effect == SpellList.Effect.DASH ? 40 : 18;
+                    int maxCd = Math.max(1, spell.cooldown);
                     int shade = (int) ((size - 24) * Math.min(1.0, cooldown / (double) maxCd));
                     g2.setColor(new Color(0, 0, 0, 150));
                     g2.fillRect(x + 12, y0 + 12, size - 24, shade);
@@ -295,7 +295,7 @@ public class UI {
         return spellIconCache.get(id);
     }
 
-    private void drawSpellIcon(SpellList.Spell spell, int x, int y, int size, boolean usable) {
+    void drawSpellIcon(SpellList.Spell spell, int x, int y, int size, boolean usable) {
         Composite oldComposite = g2.getComposite();
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Stroke oldStroke = g2.getStroke();
@@ -321,6 +321,7 @@ public class UI {
             case DASH:     ring = new Color(110, 200, 255); break;
             case HEAL:     ring = new Color(110, 220, 120); break;
             case ARC_BOLT: ring = new Color(255, 215, 80);  break;
+            case SLAM:     ring = new Color(255, 150, 70);  break;
             default:       ring = Color.WHITE;              break;
         }
 
@@ -368,6 +369,20 @@ public class UI {
                 g2.setColor(new Color(255, 250, 200));
                 g2.setStroke(new BasicStroke(1f));
                 g2.drawPolygon(px, py, pts.length);
+                break;
+            }
+            case SLAM: {
+                // Impact burst: spikes shooting out from a bright centre
+                double cx = x + s / 2.0, cy = y + s / 2.0;
+                g2.setStroke(new BasicStroke(s / 12f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setColor(new Color(255, 170, 80));
+                for (int k = 0; k < 8; k++) {
+                    double angle = k * Math.PI / 4;
+                    g2.drawLine((int) (cx + Math.cos(angle) * s * 0.20), (int) (cy + Math.sin(angle) * s * 0.20),
+                            (int) (cx + Math.cos(angle) * s * 0.38), (int) (cy + Math.sin(angle) * s * 0.38));
+                }
+                g2.setColor(new Color(255, 235, 190));
+                g2.fillOval((int) (cx - s * 0.12), (int) (cy - s * 0.12), (int) (s * 0.24), (int) (s * 0.24));
                 break;
             }
             default: {
@@ -567,7 +582,7 @@ public class UI {
             case 0: return "View the items you have collected during your journey.";
             case 1: return "Review the spells and magic available to your character.";
             case 2: return "Manage your weapons, armor, and equipped gear.";
-            case 3: return "Review your character's attributes and progression.";
+            case 3: return "Follow your side quests and the story so far.";
             default: return "Adjust game options and access system functions.";
         }
     }
@@ -576,7 +591,7 @@ public class UI {
         String category = menuCategories[menuCategory];
         // Display the actual spell list instead of the generic category screen.
         if (menuCategory == 1) {
-            drawSpellDetails();
+            gp.spellMenu.draw(this);
             return;
         }
         // Display the equipment screen (slots, owned gear and stat previews).

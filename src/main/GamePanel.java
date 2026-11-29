@@ -36,6 +36,7 @@ public class GamePanel extends JPanel implements Runnable {
     public final int playState = 3;
     public final int battleState = 4;
     public final int inventoryState = 5;
+
     public int gameState = titleState;       // the game starts on the main menu
 
     // ===== FPS =====
@@ -65,6 +66,7 @@ public class GamePanel extends JPanel implements Runnable {
     // Compatibility alias for code that uses the singular field name.
     public final SoundEffect soundEffect = soundEffects;
     public Inventory inventory = new Inventory();
+    public final Quest quest = new Quest(this);
     public final SpellManager spells = new SpellManager(this);
     public final EquipmentManager equipment = new EquipmentManager(this);
     public final EquipmentMenu equipmentMenu = new EquipmentMenu(this);
@@ -97,6 +99,8 @@ public class GamePanel extends JPanel implements Runnable {
         inventory.add(new Item("Rusty Key", "Opens an old door somewhere.", false, null,
                 Item.Category.QUEST, 1, 0), 1);
         progression.applyTo(this);
+
+
     }
 
     public void startGameThread() {
@@ -162,6 +166,9 @@ public class GamePanel extends JPanel implements Runnable {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
 
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+
         // the map is drawn under the inventory so the menu appears over the game
         if (gameState == playState || gameState == inventoryState) {
             tileM.draw(g2);
@@ -198,15 +205,17 @@ public class GamePanel extends JPanel implements Runnable {
         g2.setColor(new Color(210, 175, 105));
         g2.drawRect(screenX + 3, screenY + 3, 42, 31);
         g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Arial", Font.BOLD, 10));
-        g2.drawString("READ", screenX + 10, screenY + 22);
+        g2.setFont(ui.fontTiny);
+        int readW = g2.getFontMetrics().stringWidth("READ");
+        g2.drawString("READ", screenX + (tileSize - readW) / 2, screenY + 23);
 
         int dx = Player.centerX() - (worldX + tileSize / 2);
         int dy = Player.centerY() - (worldY + tileSize / 2);
         if (dx * dx + dy * dy <= (tileSize * 2) * (tileSize * 2)) {
-            g2.setFont(new Font("Arial", Font.BOLD, 12));
-            g2.setColor(Color.WHITE);
-            g2.drawString("E: Read sign", screenX - 7, screenY - 7);
+            g2.setFont(ui.fontSmall);
+            String prompt = "E: Read sign";
+            int promptW = g2.getFontMetrics().stringWidth(prompt);
+            g2.drawString(prompt, screenX + (tileSize - promptW) / 2, screenY - 7);
         }
     }
 

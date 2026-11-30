@@ -1,5 +1,8 @@
 package main;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,6 +23,12 @@ public class SpellManager {
     private final String[] quickBinds = new String[3];
 
     private final int[] cooldowns = new int[3];
+
+    // Heavy Slam: how far it reaches (in pixels, from the player's centre) and its shockwave visual.
+    private static final int SLAM_RADIUS = 110;
+    private static final int SLAM_FLASH_TICKS = 18;
+    private int slamTicks = 0;
+    private int slamX, slamY;
 
     public SpellManager(GamePanel gp) {
         this.gp = gp;
@@ -79,6 +88,43 @@ public class SpellManager {
         return cooldowns[slot];
     }
 
+    // Which quick-cast slot (0 = X, 1 = C, 2 = V) holds this spell, or -1 if it isn't bound.
+    public int getBoundSlot(String spellId) {
+        for (int i = 0; i < quickBinds.length; i++) {
+            if (quickBinds[i] != null && quickBinds[i].equals(spellId)) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    // Puts a spell on a quick-cast key. If it was already on another key,
+    // the two keys swap spells so nothing is bound twice.
+    public void bindSpell(String spellId, int slot) {
+        if (!spells.containsKey(spellId) || slot < 0 || slot >= quickBinds.length) {
+            return;
+        }
+
+        int oldSlot = getBoundSlot(spellId);
+        String displaced = quickBinds[slot];
+
+        quickBinds[slot] = spellId;
+
+        if (oldSlot >= 0 && oldSlot != slot) {
+            quickBinds[oldSlot] = displaced;
+        }
+    }
+
+    // Empties a quick-cast key.
+    public void clearBind(int slot) {
+        if (slot < 0 || slot >= quickBinds.length) {
+            return;
+        }
+
+        quickBinds[slot] = null;
+    }
+
     public void assign(int spellIndex, int slot) {
         List<Spell> list = getSpells();
 
@@ -91,6 +137,10 @@ public class SpellManager {
     }
 
     public void update() {
+        if (slamTicks > 0) {
+            slamTicks--;
+        }
+
         for (int i = 0; i < cooldowns.length; i++) {
             if (cooldowns[i] > 0) {
                 cooldowns[i]--;
@@ -115,8 +165,7 @@ public class SpellManager {
 
         gp.playerMP -= spell.manaCost;
 
-        cooldowns[slot] =
-                spell.effect == Effect.DASH ? 40 : 18;
+        cooldowns[slot] = spell.cooldown;
 
         return true;
     }
@@ -140,7 +189,7 @@ public class SpellManager {
 
                 gp.playerHP = Math.min(
                         gp.playerMaxHP,
-                        gp.playerHP + 35
+                        gp.playerHP + spell.power
                 );
 
                 return true;
@@ -153,14 +202,58 @@ public class SpellManager {
                                 gp.Player.centerX(),
                                 gp.Player.centerY(),
                                 gp.Player.direction,
-                                28
+                                spell.power
                         )
                 );
 
                 return true;
 
+            case SLAM:
+                int cx = gp.Player.centerX();
+                int cy = gp.Player.centerY();
+
+                // Strike everything in a square around the player, knocking enemies outward.
+                gp.enemyM.hitEnemies(
+                        new Rectangle(cx - SLAM_RADIUS, cy - SLAM_RADIUS,
+                                SLAM_RADIUS * 2, SLAM_RADIUS * 2),
+                        spell.power,
+                        cx,
+                        cy,
+                        8
+                );
+
+                slamX = cx;
+                slamY = cy;
+                slamTicks = SLAM_FLASH_TICKS;
+                return true;
+
             default:
                 return false;
         }
+    }
+
+    // Draws the Heavy Slam shockwave ring. GamePanel calls this right after drawing the player.
+    public void drawEffects(Graphics2D g2) {
+        if (slamTicks <= 0) {
+            return;
+        }
+
+        double progress = 1.0 - slamTicks / (double) SLAM_FLASH_TICKS;   // 0 -> 1
+        int radius = (int) (SLAM_RADIUS * (0.35 + 0.65 * progress));
+        int alpha = (int) (200 * (1.0 - progress));
+
+        int sx = slamX - gp.Player.camX;
+        int sy = slamY - gp.Player.camY;
+
+        java.awt.Stroke oldStroke = g2.getStroke();
+
+        g2.setColor(new Color(255, 170, 80, alpha / 3));
+        g2.fillOval(sx - radius, sy - radius, radius * 2, radius * 2);
+
+        g2.setStroke(new BasicStroke(6f));
+        g2.setColor(new Color(255, 210, 140, alpha));
+        g2.drawOval(sx - radius, sy - radius, radius * 2, radius * 2);
+
+        g2.setStroke(oldStroke);
     }
 }

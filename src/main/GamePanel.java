@@ -73,6 +73,7 @@ public class GamePanel extends JPanel implements Runnable {
     public KeyHandler keyH = new KeyHandler();
     public player Player = new player(this, keyH);
     public EnemyManager enemyM = new EnemyManager(this);
+    public final MapManager mapManager = new MapManager(this);
     public final Dialogue dialogue = new Dialogue(this);
     Thread gameThread;
 
@@ -147,6 +148,7 @@ public class GamePanel extends JPanel implements Runnable {
     public void update() {
         // The world only updates while playing. In menus, everything is paused.
         if (gameState == playState) {
+            mapManager.update();
             Player.update();
 
             // Update spell cooldowns.
@@ -173,6 +175,7 @@ public class GamePanel extends JPanel implements Runnable {
             tileM.draw(g2);
             enemyM.draw(g2);
             drawTestSign(g2);
+            mapManager.draw(g2);
             Player.draw(g2);
         }
 
@@ -331,6 +334,25 @@ public class GamePanel extends JPanel implements Runnable {
         boolean confirm = keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_J;
         boolean back = keyCode == KeyEvent.VK_ESCAPE;
 
+        if (keyCode == KeyEvent.VK_E) {
+            if (dialogue.isActive()) {
+                dialogue.advance();
+            } else {
+                boolean readSign = false;
+                if ("/maps/RuinedTown.txt".equals(tileM.currentMapPath)) {
+                    int signX = 12 * tileSize + tileSize / 2;
+                    int signY = 10 * tileSize + tileSize / 2;
+                    int dx = Player.centerX() - signX;
+                    int dy = Player.centerY() - signY;
+                    if (dx * dx + dy * dy <= (tileSize * 2) * (tileSize * 2)) {
+                        dialogue.start(Conversation.testSign());
+                        readSign = true;
+                    }
+                }
+                if (!readSign) mapManager.tryInteract();
+            }
+            return;
+        }
         if (gameState == titleState) {
             handleTitle(up, down, confirm);
         } else if (gameState == settingsState) {

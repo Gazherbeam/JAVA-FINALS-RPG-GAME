@@ -329,6 +329,7 @@ public class UI {
             case HEAL:     ring = new Color(110, 220, 120); break;
             case ARC_BOLT: ring = new Color(255, 215, 80);  break;
             case SLAM:     ring = new Color(255, 150, 70);  break;
+            case SCATTER:  ring = new Color(205, 165, 110); break;
             default:       ring = Color.WHITE;              break;
         }
 
@@ -390,6 +391,18 @@ public class UI {
                 }
                 g2.setColor(new Color(255, 235, 190));
                 g2.fillOval((int) (cx - s * 0.12), (int) (cy - s * 0.12), (int) (s * 0.24), (int) (s * 0.24));
+                break;
+            }
+            case SCATTER: {
+                // Cone of shots fanning out from one point
+                double ox = x + s * 0.5, oy = y + s * 0.80;
+                g2.setStroke(new BasicStroke(s / 12f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                for (int k = 0; k < 5; k++) {
+                    double angle = -Math.PI / 2 + (k - 2) * Math.toRadians(22);
+                    g2.setColor(k == 2 ? new Color(255, 235, 190) : new Color(205, 165, 110));
+                    g2.drawLine((int) (ox + Math.cos(angle) * s * 0.12), (int) (oy + Math.sin(angle) * s * 0.12),
+                            (int) (ox + Math.cos(angle) * s * 0.58), (int) (oy + Math.sin(angle) * s * 0.58));
+                }
                 break;
             }
             default: {
@@ -604,6 +617,10 @@ public class UI {
         // Display the equipment screen (slots, owned gear and stat previews).
         if (menuCategory == 2) {
             gp.equipmentMenu.draw(this);
+            return;
+        }
+        if (menuCategory == 3) {
+            gp.journalMenu.draw(this);
             return;
         }
         drawRibbon(category.toUpperCase(), 24);

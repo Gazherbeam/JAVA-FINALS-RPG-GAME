@@ -51,6 +51,7 @@ public class PlayerProgression {
         if (gained > 0) {
             if (gp != null) gp.soundEffect.play("Level up Pickup (Rpg).wav");
             recalculateStats();
+            if (gp != null && gp.spells != null) gp.spells.unlockForLevel(level);   // <-- ADD
             if (gp != null && gp.Player != null) {
                 applyTo(gp);
                 gp.playerHP = gp.playerMaxHP;

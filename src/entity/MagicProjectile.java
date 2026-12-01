@@ -62,6 +62,25 @@ public class MagicProjectile {
         }
     }
 
+    // Fires at any angle (in radians; 0 = right, PI/2 = down) and lives for lifeTicks ticks.
+    public MagicProjectile(GamePanel gp, int startX, int startY,
+                           double angle, int damage, int lifeTicks) {
+
+        this.gp = gp;
+        this.x = startX;
+        this.y = startY;
+        this.damage = damage;
+
+        this.sourceX = startX;
+        this.sourceY = startY;
+
+        this.life = lifeTicks;
+
+        double speed = 8.0;
+        this.dx = Math.cos(angle) * speed;
+        this.dy = Math.sin(angle) * speed;
+    }
+
     public void update() {
 
         if (!alive) return;

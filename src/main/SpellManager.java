@@ -29,12 +29,18 @@ public class SpellManager {
     private static final int SLAM_FLASH_TICKS = 18;
     private int slamTicks = 0;
     private int slamX, slamY;
+    // Trash Spread: number of shots, total width of the cone, and how far each shot flies (in ticks).
+    private static final int SCATTER_PELLETS = 5;
+    private static final double SCATTER_CONE = Math.toRadians(50);
+    private static final int SCATTER_RANGE = 30;
 
     public SpellManager(GamePanel gp) {
         this.gp = gp;
 
         for (Spell spell : SpellList.defaults()) {
-            register(spell);
+            if (SpellList.unlockLevel(spell.id) <= gp.progression.level) {
+                register(spell);
+            }
         }
 
         quickBinds[0] = "dash";
@@ -57,6 +63,21 @@ public class SpellManager {
         return Collections.unmodifiableList(
                 new ArrayList<>(spells.values())
         );
+    }
+
+    // Called after a level-up. Learns every spell unlocked at or below this level
+    // and returns the newly learned ones (empty if there were none).
+    public List<Spell> unlockForLevel(int level) {
+        List<Spell> learned = new ArrayList<>();
+
+        for (Spell spell : SpellList.defaults()) {
+            if (!spells.containsKey(spell.id) && SpellList.unlockLevel(spell.id) <= level) {
+                register(spell);
+                learned.add(spell);
+            }
+        }
+
+        return learned;
     }
 
     public Spell getSpell(String id) {
@@ -226,6 +247,35 @@ public class SpellManager {
                 slamY = cy;
                 slamTicks = SLAM_FLASH_TICKS;
                 return true;
+
+            case SCATTER: {
+                double facing;
+
+                switch (gp.Player.direction) {
+                    case "up":   facing = -Math.PI / 2; break;
+                    case "down": facing =  Math.PI / 2; break;
+                    case "left": facing =  Math.PI;     break;
+                    default:     facing =  0;           break;
+                }
+
+                for (int i = 0; i < SCATTER_PELLETS; i++) {
+                    // Spread the shots evenly from -half the cone to +half the cone.
+                    double t = i / (double) (SCATTER_PELLETS - 1) - 0.5;
+
+                    gp.enemyM.magicProjectiles.add(
+                            new entity.MagicProjectile(
+                                    gp,
+                                    gp.Player.centerX(),
+                                    gp.Player.centerY(),
+                                    facing + t * SCATTER_CONE,
+                                    spell.power,
+                                    SCATTER_RANGE
+                            )
+                    );
+                }
+
+                return true;
+            }
 
             default:
                 return false;

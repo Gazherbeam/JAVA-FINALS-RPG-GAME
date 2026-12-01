@@ -71,6 +71,7 @@ public class GamePanel extends JPanel implements Runnable {
     public final EquipmentManager equipment = new EquipmentManager(this);
     public final EquipmentMenu equipmentMenu = new EquipmentMenu(this);
     public final SpellMenu spellMenu = new SpellMenu(this);
+    public final JournalMenu journalMenu = new JournalMenu(this);   // <-- ADD THIS LINE
     public KeyHandler keyH = new KeyHandler();
     public player Player = new player(this, keyH);
     public EnemyManager enemyM = new EnemyManager(this);
@@ -477,6 +478,16 @@ public class GamePanel extends JPanel implements Runnable {
                 }
                 return;
             }
+
+            // ===== ADD FROM HERE =====
+            // The Journal screen also handles its own keys.
+            if (ui.menuCategory == 3) {
+                if (journalMenu.handleInput(up, down, confirm, back || keyCode == KeyEvent.VK_I)) {
+                    ui.categoryDetails = false;
+                }
+                return;
+            }
+            // ===== TO HERE =====
             if (back || keyCode == KeyEvent.VK_I) {
                 ui.categoryDetails = false;
             }

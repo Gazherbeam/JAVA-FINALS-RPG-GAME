@@ -12,7 +12,7 @@ public final class SpellList {
     private SpellList() { }
 
     public enum Effect {
-        DASH, HEAL, ARC_BOLT, SLAM
+        DASH, HEAL, ARC_BOLT, SLAM, SCATTER
     }
 
     public static final class Spell {
@@ -41,6 +41,14 @@ public final class SpellList {
             this.effect = effect;
             this.cooldown = cooldown;
             this.power = power;
+        }
+    }
+
+    public static int unlockLevel(String id) {
+        switch (id) {
+            case "big_mend":     return 3;
+            case "trash_spread": return 5;
+            default:             return 1;
         }
     }
 
@@ -122,6 +130,24 @@ public final class SpellList {
                         Effect.SLAM,
                         5,
                         45
+                ),                                    // <-- comma added here
+                new Spell(
+                        "big_mend",
+                        "Big Mend",
+                        "Restore 90 HP. Learned at level 3.",
+                        30,
+                        Effect.HEAL,
+                        60,
+                        90
+                ),
+                new Spell(
+                        "trash_spread",
+                        "Trash Spread",
+                        "Fire a cone of scrap shots in front of you. Learned at level 5.",
+                        20,
+                        Effect.SCATTER,
+                        45,
+                        14
                 )
         ));
     }

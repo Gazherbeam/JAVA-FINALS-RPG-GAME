@@ -1,5 +1,6 @@
 package entity;
 
+import main.EquipmentList;
 import main.GamePanel;
 
 import java.awt.*;
@@ -31,6 +32,7 @@ public class enemy extends entity {
     boolean ranged = false;
     public int xpReward = 10;                                   // EXP given to the player on death (set per type in configure)
     Color tint = Color.WHITE;
+    private static final double EQUIPMENT_DROP_CHANCE = 0.20;       // 20% chance to drop gear on death
 
     // ----- AI timers -----
     int cooldownTimer = 0, windupTimer = 0, wanderTimer = 0, deathTimer = 0;
@@ -46,20 +48,17 @@ public class enemy extends entity {
     static final String SHEET = "/PostApocalypse AssetPack/player/Warrior-Red.png";
     // Copilot: Add - Provide character sheets for random enemy appearances.
     private static final String[] PUNY_MONSTER_SHEETS = {
-            "/PunyMonsters/Black-Panther-32x32.png",
-            "/PunyMonsters/Blonde-Dog-32x32.png",
-            "/PunyMonsters/Brown-Boar-32x32.png",
-            "/PunyMonsters/Brown-Spider-32x32.png",
-            "/PunyMonsters/Dirty-Gray-Boar-32x32.png",
-            "/PunyMonsters/Gray-Wolf-32x32.png",
-            "/PunyMonsters/Navy-Blue-Rat-32x32.png",
-            "/PunyMonsters/Orange-Cat-32x32.png",
-            "/PunyMonsters/Purple-Spider-32x32.png"
+            "/PunyMonsters/trash-monster.png",
+            "/PunyMonsters/elite-trash-monster.png",
+            "/PunyMonsters/beefy-monster.png",
+            "/PunyMonsters/melee-berserker.png",
+            "/PunyMonsters/pipebomb-timer.png"
     };
     static final int[] ROWS = {0, 2, 4, 6};   // sprite sheet row for down, right, up, left
     static final Map<String, BufferedImage[][]> FRAME_CACHE = new HashMap<>();
     // Copilot: Edit - Allow configured enemy types to override their randomly selected character sheet.
     private static final Map<String, String> ENEMY_SHEETS = new HashMap<>();
+    static { ENEMY_SHEETS.put("boss", "/PunyMonsters/trash-dragon-boss.png"); }
     private final String spriteSheetPath;
 
     public enemy(GamePanel gp, String type) {
@@ -123,6 +122,16 @@ public class enemy extends entity {
                 attackCooldown = 100; windup = 18;
                 tint = new Color(255, 170, 80);
                 break;
+            case "boss":      // big dragon: fires the shooter's bullet patterns
+                maxHP = 400; moveSpeed = 1.2; damage = 12; xpReward = 200;
+                defense = 3; knockbackResist = 0.95;
+                ranged = true;
+                detectRadius = 10 * ts; attackRange = 7 * ts; keepDistance = 2 * ts;
+                attackCooldown = 70; windup = 20;
+                hitX = 56; hitY = 80; hitW = 80; hitH = 64;        // hitbox scaled up for the 192px sprite
+                hurtX = 48; hurtY = 28; hurtW = 96; hurtH = 132;
+                tint = new Color(255, 120, 60);
+                break;
             case "dummy":
                 maxHP = 999; moveSpeed = 0.0; damage = 0; xpReward = 0;
                 ranged = false;
@@ -147,7 +156,10 @@ public class enemy extends entity {
 
         BufferedImage[][] f = new BufferedImage[8][6];
         try {
-            SpriteSheet sheet = new SpriteSheet(spriteSheetPath, 32, 32);
+            // Every sheet is 8 rows tall, so frame size = sheet height / 8
+            // (384x256 -> 32px frames, 1152x768 -> 96px frames)
+            int cell = javax.imageio.ImageIO.read(getClass().getResource(spriteSheetPath)).getHeight() / 8;
+            SpriteSheet sheet = new SpriteSheet(spriteSheetPath, cell, cell);
             for (int r : ROWS) {
                 for (int c = 0; c < 6; c++) {
                     BufferedImage frame = sheet.get(r, c);
@@ -236,6 +248,36 @@ public class enemy extends entity {
         volley++;
     }
 
+    // The boss cycles through 4 attacks. Below half health it is "enraged": bigger fans/cones and faster attacks.
+    private void bossAttack(double dist) {
+        double aim = Math.atan2(gp.Player.centerY() - centerY(), gp.Player.centerX() - centerX());
+        boolean enraged = hp < maxHP / 2;
+        switch (volley % 4) {
+            case 0:   // aimed fan
+                fan(aim, Math.toRadians(60), enraged ? 9 : 5, 3.8);
+                break;
+            case 1: { // rotating ring
+                int n = enraged ? 24 : 16;
+                for (int i = 0; i < n; i++) fire(aim + Math.PI * 2 * i / n + volley * 0.2, 2.8);
+                break;
+            }
+            case 2: { // fire breath: a messy cone of fast and slow bullets
+                int n = enraged ? 18 : 12;
+                for (int i = 0; i < n; i++)
+                    fire(aim + (Math.random() - 0.5) * Math.toRadians(50), 2.5 + Math.random() * 2.5);
+                break;
+            }
+            default:  // three layered rings at different speeds
+                for (int layer = 0; layer < 3; layer++)
+                    for (int i = 0; i < 12; i++)
+                        fire(aim + Math.PI * 2 * i / 12 + layer * 0.17, 2.2 + layer * 0.8);
+                break;
+        }
+        // Stay too close and the dragon also slams you, on top of whatever it just fired
+        if (dist <= 3 * gp.tileSize) gp.Player.takeDamage(damage * 2, centerX(), centerY(), 12);
+        volley++;
+    }
+
     private int dirIndex() {
         switch (direction) {
             case "right": return 1;
@@ -259,6 +301,12 @@ public class enemy extends entity {
             gp.progression.awardExperience(xpReward, gp);   // runs once: DEAD returns early above
             gp.progression.awardExperience(xpReward, gp);
             gp.quest.onEnemyKilled();
+            if (type.equals("boss")) gp.ending.start();   // beating the dragon starts the ending
+            // Chance to drop a piece of equipment the player does not own yet (never from the boss or dummy)
+            if (!type.equals("boss") && !type.equals("dummy") && Math.random() < EQUIPMENT_DROP_CHANCE) {
+                EquipmentList.Equipment drop = gp.equipment.giveRandomUnowned();
+                if (drop != null) gp.pickupNotice.show("Found " + drop.name + "  (" + drop.slot.label + ")");
+            }
             return;
         }
 
@@ -310,7 +358,8 @@ public class enemy extends entity {
             case ATTACK:
                 if (--windupTimer <= 0) {
                     resolveAttack(dx, dy, dist);
-                    cooldownTimer = attackCooldown;
+                    // the boss attacks twice as often once it is below half health
+                    cooldownTimer = (type.equals("boss") && hp < maxHP / 2) ? attackCooldown / 2 : attackCooldown;
                     state = State.CHASE;
                 }
                 break;
@@ -346,7 +395,9 @@ public class enemy extends entity {
     // The actual hit or shot, at the end of the wind-up
     private void resolveAttack(int dx, int dy, double dist) {
         player p = gp.Player;
-        if (type.equals("shooter")) {
+        if (type.equals("boss")) {
+            bossAttack(dist);
+        } else if (type.equals("shooter")) {
             shootPattern();
         } else if (ranged) {
             gp.enemyM.projectiles.add(new projectile(gp, centerX(), centerY(),
@@ -395,7 +446,7 @@ public class enemy extends entity {
 
     public void draw(Graphics2D g2) {
         int sx = x - gp.Player.camX, sy = y - gp.Player.camY;
-        int size = gp.tileSize * 2;
+        int size = type.equals("boss") ? gp.tileSize * 4 : gp.tileSize * 2;
         if (sx + size < 0 || sx > gp.screenWidth || sy + size < 0 || sy > gp.screenHeight) return;
 
         float alpha = 1f;
@@ -409,7 +460,7 @@ public class enemy extends entity {
 
         // Health bar, only after taking damage
         if (state != State.DEAD && hp < maxHP) {
-            int bw = 44, bx = sx + size / 2 - bw / 2, by = sy + 14;
+            int bw = type.equals("boss") ? 120 : 44, bx = sx + size / 2 - bw / 2, by = sy + 14;
             g2.setColor(new Color(40, 10, 10));
             g2.fillRect(bx - 1, by - 1, bw + 2, 7);
             g2.setColor(new Color(200, 30, 30));

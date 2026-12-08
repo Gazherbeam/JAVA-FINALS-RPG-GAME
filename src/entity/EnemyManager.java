@@ -17,11 +17,13 @@ public class EnemyManager {
     public final List<MagicProjectile> magicProjectiles = new ArrayList<>();
     private static final int MAX_SPAWNED = 4;
     private static final int SPAWN_INTERVAL = 120;
- // ticks between spawn attempts (2 s)
+    // ticks between spawn attempts (2 s)
     private static final int MIN_PLAYER_DIST = 6;    // tiles
     private static final String[] SPAWN_TYPES = {"melee", "fast", "tank", "elite", "ranged", "shooter"};
     private final Random rng = new Random();
     private int spawnTimer = SPAWN_INTERVAL;
+    private static final String BOSS_MAP = "/maps/BossArena.txt";   // the boss-only map
+    private boolean bossSpawnedHere = false;
 
     public EnemyManager(GamePanel gp) {
         this.gp = gp;
@@ -33,7 +35,7 @@ public class EnemyManager {
     public void spawnDefaults() {
         enemies.clear();
         projectiles.clear();
-
+        bossSpawnedHere = false;   // boss returns on the next update if we are in the arena
 
         System.out.println("Enemies spawned: " + enemies.size());
     }
@@ -64,7 +66,7 @@ public class EnemyManager {
 
         int alive = 0;
         for (enemy e : enemies) {
-            if (e.state != enemy.State.DEAD && !e.type.equals("dummy")) alive++;
+            if (e.state != enemy.State.DEAD && !e.type.equals("dummy") && !e.type.equals("boss")) alive++;
         }
         if (alive >= MAX_SPAWNED) return;
 
@@ -83,7 +85,16 @@ public class EnemyManager {
         }
     }
     public void update() {
-        spawnRandom();
+        if (BOSS_MAP.equals(gp.tileM.currentMapPath)) {
+            // Boss arena: no random spawns, only the boss, once per visit
+            if (!bossSpawnedHere) {
+                spawn("boss", gp.tileM.worldCols / 2, 8);
+                bossSpawnedHere = true;
+            }
+        } else {
+            bossSpawnedHere = false;
+            spawnRandom();
+        }
         for (enemy e : enemies) e.update();
         for (projectile p : projectiles) p.update();
         for (MagicProjectile p : magicProjectiles) p.update();

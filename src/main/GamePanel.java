@@ -77,6 +77,9 @@ public class GamePanel extends JPanel implements Runnable {
     public EnemyManager enemyM = new EnemyManager(this);
     public final MapManager mapManager = new MapManager(this);
     public final Dialogue dialogue = new Dialogue(this);
+    public final ConfirmPrompt confirmPrompt = new ConfirmPrompt(this);
+    public final EndingScreen ending = new EndingScreen(this);
+    public final PickupNotice pickupNotice = new PickupNotice(this);
     Thread gameThread;
 
     public GamePanel() {
@@ -148,8 +151,8 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void update() {
-        // The world only updates while playing. In menus, everything is paused.
-        if (gameState == playState) {
+        ending.update();
+        if (gameState == playState && !confirmPrompt.isActive() && !ending.isActive()) {
             mapManager.update();
             Player.update();
 
@@ -185,6 +188,9 @@ public class GamePanel extends JPanel implements Runnable {
         if (gameState == playState) {
             ui.drawPlayOverlay(g2);
             dialogue.draw(g2);
+            pickupNotice.draw(g2);
+            confirmPrompt.draw(g2);
+            ending.draw(g2);
         } else {
             ui.draw(g2);
         }
@@ -306,7 +312,9 @@ public class GamePanel extends JPanel implements Runnable {
         actions.put(pressed, new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
                 if (gameState == playState) {
-                    keyH.keyPressed(keyCode);
+                    if (ending.isActive()) { /* ignore keys during the ending */ }
+                    else if (confirmPrompt.isActive()) confirmPrompt.handleKey(keyCode);
+                    else keyH.keyPressed(keyCode);
                 } else if (routeToMenus) {
                     handleMenuKey(keyCode);
                 }
@@ -330,6 +338,17 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     private void handleMenuKey(int keyCode) {
+
+        if (ending.isActive()) {
+            ending.handleKey(keyCode);
+            return;
+        }
+
+        if (confirmPrompt.isActive()) {
+            confirmPrompt.handleKey(keyCode);
+            return;
+        }
+
         boolean up = keyCode == KeyEvent.VK_UP;
         boolean down = keyCode == KeyEvent.VK_DOWN;
         boolean left = keyCode == KeyEvent.VK_LEFT;

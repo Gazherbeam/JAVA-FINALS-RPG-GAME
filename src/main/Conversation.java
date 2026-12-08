@@ -44,9 +44,9 @@ public class Conversation {
     /** Temporary sign dialogue used to verify the textbox system. */
     public static Conversation testSign() {
         return new Conversation(
-            new Line("Weathered Sign", "Welcome, traveler."),
-            new Line("Weathered Sign", "If your reading this, that means it works!"),
-            new Line("Weathered Sign", "Press E to continue. Enjoy your adventure!")
+            new Line("Weathered Sign", "Welcome to Sandalphon town!"),
+            new Line("Weathered Sign", "We welcome your stay with open arms."),
+            new Line("Weathered Sign", "We hope you enjoy your time here!")
         );
     }
 }

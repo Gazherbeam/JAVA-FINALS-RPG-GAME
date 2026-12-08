@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 import main.EquipmentList.Equipment;
 import main.EquipmentList.Slot;
@@ -68,6 +69,19 @@ public class EquipmentManager {
         if (id == null || !all.containsKey(id) || owned.contains(id)) return false;
         owned.add(id);
         return true;
+    }
+
+    // Gives the player a random piece they do not own yet (used for enemy drops).
+    // Returns the piece, or null if they already own everything.
+    public Equipment giveRandomUnowned() {
+        List<Equipment> missing = new ArrayList<>();
+        for (Equipment piece : all.values()) {
+            if (!owned.contains(piece.id)) missing.add(piece);
+        }
+        if (missing.isEmpty()) return null;
+        Equipment pick = missing.get(ThreadLocalRandom.current().nextInt(missing.size()));
+        give(pick.id);
+        return pick;
     }
 
     public boolean isOwned(String id) {

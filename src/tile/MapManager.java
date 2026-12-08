@@ -37,13 +37,21 @@ public class MapManager {
     // Ticks after a teleport during which portals are ignored (30 ticks = 0.5 s)
     private static final int TRANSITION_COOLDOWN = 30;
 
+    // Boss fight gate: the arena portal stays sealed until the "Trash or scrap" quest
+    // has been completed this many times. Set to 0 to turn the lock off.
+    private static final String BOSS_MAP = "/maps/BossArena.txt";
+    private static final int BOSS_QUEST_COMPLETIONS_NEEDED = 1;
+
     private final GamePanel gp;
     private final Map<String, List<Portal>> portals = new HashMap<>();
     private volatile Portal pending;      // set by the key handler, applied on the game thread
     private int cooldownTimer = 0;
 
+    private final MapTransitions transitions;
+
     public MapManager(GamePanel gp) {
         this.gp = gp;
+        this.transitions = new MapTransitions(gp);
         registerDefaults();
     }
 
@@ -53,6 +61,12 @@ public class MapManager {
     private void registerDefaults() {
         addLink("/maps/RuinedTown.txt", 8, 10, 10, 10,
                 "/maps/Landfill.txt", 12, 10, 12, 12);
+        // Swamp <-> Ruined Town (Ruined Town already links to Landfill above)
+        addLink("/maps/TheSwamp.txt", 8, 12, 8, 14,
+                "/maps/RuinedTown.txt", 36, 12, 34, 12);
+        // Boss arena: portal 2 tiles east of the Swamp start, arena exit at its bottom-middle
+        addLink("/maps/TheSwamp.txt", 12, 10, 12, 12,
+                "/maps/BossArena.txt", 22, 27, 22, 25);
     }
 
     public void addPortal(String sourceMap, int col, int row,
@@ -89,20 +103,47 @@ public class MapManager {
 
     // Call when the player presses the interact key. Returns true if a teleport was queued.
     public boolean tryInteract() {
-        if (cooldownTimer > 0 || pending != null) return false;
+        if (cooldownTimer > 0 || pending != null || transitions.isActive()) return false;
         Portal p = findNearby();
         if (p == null) return false;
-        pending = p;
+
+        // Portals into the boss arena are locked and need a confirmation
+        if (BOSS_MAP.equals(p.destMap)) {
+            if (gp.quest.timesCompleted < BOSS_QUEST_COMPLETIONS_NEEDED) {
+                gp.dialogue.start(new Conversation(
+                        new Conversation.Line("Sealed Portal", "A terrifying aura leaks out of this portal. You are not ready yet."),
+                        new Conversation.Line("Sealed Portal", "Finish the \"" + Quest.NAME + "\" quest at least once (collect "
+                                + Quest.REQUIRED + " pieces) to open it.")));
+                return true;
+            }
+            gp.confirmPrompt.show("WARNING", "You are about to fight the boss. Do you want to enter?",
+                    () -> beginTeleport(p));
+            return true;
+        }
+
+        beginTeleport(p);
         return true;
+    }
+
+    // fade out, teleport at full black, fade back in
+    private void beginTeleport(Portal p) {
+        pending = p;
+        transitions.start(() -> {
+            Portal target = pending;
+            pending = null;
+            if (target != null) teleport(target);
+        });
     }
 
     // Call once per update (game thread). Runs a queued teleport.
     public void update() {
         if (cooldownTimer > 0) cooldownTimer--;
-        Portal p = pending;
-        if (p == null) return;
-        pending = null;
-        teleport(p);
+        transitions.update();
+    }
+
+    // Call this LAST in GamePanel's paintComponent so the fade covers everything.
+    public void drawFade(Graphics2D g2) {
+        transitions.draw(g2);
     }
 
     private void teleport(Portal p) {

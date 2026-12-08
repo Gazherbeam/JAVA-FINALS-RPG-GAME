@@ -103,7 +103,7 @@ public final class EquipmentList {
                 // ----- Weapons -----
                 new Equipment("rusty_blade", "Rusty Blade",
                         "An old blade with a dull edge. Better than nothing.",
-                        Slot.WEAPON, 3, 0, 0, 0, 0),
+                        Slot.WEAPON, 4, 0, 0, 0, 0),
                 new Equipment("iron_sword", "Iron Sword",
                         "A sturdy, well-balanced sword made for real fights.",
                         Slot.WEAPON, 7, 0, 0, 0, 0),

@@ -416,7 +416,7 @@ public class UI {
     // ===== SCREENS =====
 
     private void drawTitle() {
-        drawRibbon("2D ADVENTURE", 90);
+        drawRibbon("Cleaner's Sweep", 90);
 
         int panelW = 450, panelH = 470;
         int panelX = (gp.screenWidth - panelW) / 2, panelY = 190;

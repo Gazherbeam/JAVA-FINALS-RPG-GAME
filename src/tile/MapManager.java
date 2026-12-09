@@ -40,6 +40,8 @@ public class MapManager {
     // Boss fight gate: the arena portal stays sealed until the "Trash or scrap" quest
     // has been completed this many times. Set to 0 to turn the lock off.
     private static final String BOSS_MAP = "/maps/BossArena.txt";
+    private static final String BOSS_MUSIC = "BossBattle.wav";     // plays in the boss arena
+    private static final String NORMAL_MUSIC = "Battle01.wav";     // plays everywhere else (same as GamePanel's default)
     private static final int BOSS_QUEST_COMPLETIONS_NEEDED = 1;
 
     private final GamePanel gp;
@@ -151,6 +153,7 @@ public class MapManager {
             System.err.println("MapManager: destination map not found: " + p.destMap);
             return;
         }
+        boolean wasBossArena = BOSS_MAP.equals(gp.tileM.currentMapPath);
         gp.tileM.loadMap(p.destMap);
         if (!p.destMap.equals(gp.tileM.currentMapPath)) {
             System.err.println("MapManager: failed to load " + p.destMap);
@@ -164,6 +167,13 @@ public class MapManager {
         gp.enemyM.enemies.clear();
         gp.enemyM.projectiles.clear();
         gp.enemyM.magicProjectiles.clear();
+
+        // Music: boss theme in the arena, back to the normal theme when leaving it
+        if (BOSS_MAP.equals(p.destMap)) {
+            gp.music.play(BOSS_MUSIC);
+        } else if (wasBossArena) {
+            gp.music.play(NORMAL_MUSIC);
+        }
 
         cooldownTimer = TRANSITION_COOLDOWN;
     }

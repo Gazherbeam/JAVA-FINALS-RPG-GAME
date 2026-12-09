@@ -52,7 +52,11 @@ public class EndingScreen {
     public void update() {
         switch (phase) {
             case FADE_TO_BLACK:
-                if (++timer >= FADE_TO_BLACK_TICKS) { phase = Phase.FADE_IN; timer = 0; }
+                if (++timer >= FADE_TO_BLACK_TICKS) {
+                    phase = Phase.FADE_IN;
+                    timer = 0;
+                    gp.music.play("Epilogue.wav");   // ending music starts with the first page
+                }
                 break;
             case FADE_IN:
                 if (++timer >= TEXT_FADE_TICKS) { phase = Phase.HOLD; timer = 0; }

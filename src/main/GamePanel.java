@@ -23,8 +23,10 @@ public class GamePanel extends JPanel implements Runnable {
     public final int tileSize = originalTileSize * scale;
     public final int maxScreenCol = 16;
     public final int maxScreenRow = 16;
-    public final int screenWidth = tileSize * maxScreenCol;
-    public final int screenHeight = tileSize * maxScreenRow;
+    private final int baseScreenWidth = tileSize * maxScreenCol;
+    private final int baseScreenHeight = tileSize * maxScreenRow;
+    public int screenWidth = baseScreenWidth;
+    public int screenHeight = baseScreenHeight;
 
     public final int maxWorldCol = 50;
     public final int maxWorldRow = 50;
@@ -174,6 +176,24 @@ public class GamePanel extends JPanel implements Runnable {
 
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                 RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+
+        int componentWidth = Math.max(1, getWidth());
+        int componentHeight = Math.max(1, getHeight());
+        double renderScale = Math.min(
+                (double) componentWidth / baseScreenWidth,
+                (double) componentHeight / baseScreenHeight);
+
+        int viewportWidth = Math.max(1, (int) Math.round(componentWidth / renderScale));
+        int viewportHeight = Math.max(1, (int) Math.round(componentHeight / renderScale));
+        if (screenWidth != viewportWidth || screenHeight != viewportHeight) {
+            screenWidth = viewportWidth;
+            screenHeight = viewportHeight;
+            Player.updateCamera();
+        }
+
+        g2.scale(renderScale, renderScale);
 
         // the map is drawn under the inventory so the menu appears over the game
         if (gameState == playState || gameState == inventoryState) {

@@ -482,14 +482,25 @@ public class UI {
         int panelX = (gp.screenWidth - panelW) / 2, panelY = 190;
         nineSlice(panel, 11, 11, 11, 11, panelX, panelY, panelW, panelH);
 
-        // Edit these lines with your own names
         g2.setFont(fontMid);
-        drawCentered("Programming", panelY + 80,  inkDark);
-        drawCentered("(your name)", panelY + 115, inkDark);
-        drawCentered("Art", panelY + 180, inkDark);
-        drawCentered("Post Apocalypse Asset Pack", panelY + 215, inkDark);
-        drawCentered("Pixel RPG UI", panelY + 280, inkDark);
-        drawCentered("StationSupply", panelY + 315, inkDark);
+        drawCentered("Programming", panelY + 55, inkDark);
+
+        g2.setFont(fontSmall);
+        drawCreditsLine("William Isaiah I Mata", panelY + 82, panelW - 40);
+        drawCreditsLine("Anna Potot", panelY + 103, panelW - 40);
+        drawCreditsLine("Sean Morata", panelY + 124, panelW - 40);
+
+        g2.setFont(fontMid);
+        drawCentered("Resources Used", panelY + 168, inkDark);
+
+        g2.setFont(fontSmall);
+        drawCreditsLine("Post Apocalypse Asset Pack - tiles and character art", panelY + 195, panelW - 40);
+        drawCreditsLine("Puny Monsters - enemy sprites", panelY + 216, panelW - 40);
+        drawCreditsLine("Pixel RPG UI Free Sample - menu and interface", panelY + 237, panelW - 40);
+        drawCreditsLine("Fantasy RPG Backgrounds - harbor background", panelY + 258, panelW - 40);
+        drawCreditsLine("Basic Bullet Trail - projectile effects", panelY + 279, panelW - 40);
+        drawCreditsLine("Game Audio and Soundtrack - effects and music", panelY + 300, panelW - 40);
+        drawCreditsLine("Alkhemikal and Perfect DOS VGA 437 - fonts", panelY + 321, panelW - 40);
 
         drawButton("Back", (gp.screenWidth - 300) / 2, panelY + panelH + 25, 300, 78, true);
         drawHint("Enter, J or Esc: back");
@@ -855,6 +866,20 @@ public class UI {
         int x = (gp.screenWidth - g2.getFontMetrics().stringWidth(text)) / 2;
         g2.setColor(color);
         g2.drawString(text, x, y);
+    }
+
+    private void drawCreditsLine(String text, int y, int maxWidth) {
+        float fontSize = 10f;
+        Font creditsFont = fontSmall;
+
+        while (fontSize > 6f
+                && g2.getFontMetrics(creditsFont).stringWidth(text) > maxWidth) {
+            fontSize -= 0.5f;
+            creditsFont = fontSmall.deriveFont(fontSize);
+        }
+
+        g2.setFont(creditsFont);
+        drawCentered(text, y, inkDark);
     }
 
     // Centered at a specific x position.
